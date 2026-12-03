@@ -9,6 +9,7 @@ from .collect import CollectSummary, collect
 from .config import github_token, load_env
 from .errors import EmaError, RateLimitError
 from .github import GitHubClient, check_repo
+from .metrics import compute_all, format_table
 from .store import Store, cache_path
 
 NOT_YET = "This command is not built yet. See the build order in the architecture document."
@@ -27,17 +28,27 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("repo", help="owner/name, for example psf/requests")
     fetch.add_argument("--days", type=int, default=90, help="window length in days (default 90)")
 
+    metrics = sub.add_parser("metrics", help="Print the metrics from the local cache (no network)")
+    metrics.add_argument("repo", help="owner/name, for example psf/requests")
+    metrics.add_argument("--days", type=int, default=90, help="window length in days (default 90)")
+    metrics.add_argument("--min-n", type=int, default=10, help="smallest sample shown as a number (default 10)")
+
     sub.add_parser("eval", help="Run the evaluation set")
     return p
 
 
 def format_summary(s: CollectSummary) -> str:
+    quiet = ""
+    if s.prs_total == 0:
+        quiet = ("\n  No merged pull requests in this period. The repository may be quiet; "
+                 "try a longer --days value.")
     return (
         f"Cache filled for {s.repo}\n"
         f"  Window: {s.window_start} to {s.window_end} (and the equal window before it)\n"
         f"  Merged pull requests: {s.prs_total} ({s.prs_fetched} fetched now, {s.prs_cached} from cache)\n"
         f"  Releases: {s.releases} | Issues with bug/incident labels: {s.issues}\n"
         f"  GitHub requests used: {s.requests}"
+        f"{quiet}"
     )
 
 
@@ -49,6 +60,19 @@ def run_fetch(repo: str, days: int, client: GitHubClient, store: Store, out=prin
         out("Progress is saved. Run the same command again after the reset and it will continue.")
         return 3
     out(format_summary(summary))
+    return 0
+
+
+def run_metrics(repo: str, days: int, min_n: int, out=print) -> int:
+    path = cache_path(repo)
+    if not path.exists():
+        out(f"No cache for {repo} yet. Run: ema fetch {repo} --days {days}")
+        return 1
+    with Store(path) as store:
+        metrics = compute_all(store, days, min_n=min_n)
+    out(f"Metrics for {repo}, last {days} days (from the local cache; compared with the {days} days before)")
+    out(format_table(metrics))
+    out(f"Values with fewer than {min_n} samples are shown as 'insufficient data'.")
     return 0
 
 
@@ -65,6 +89,9 @@ def main(argv: list[str] | None = None) -> int:
             client = GitHubClient(token=github_token())
             with Store(cache_path(args.repo)) as store:
                 return run_fetch(args.repo, args.days, client, store)
+        if args.command == "metrics":
+            check_repo(args.repo)
+            return run_metrics(args.repo, args.days, args.min_n)
         print(NOT_YET)
         return 2
     except ValueError as e:
