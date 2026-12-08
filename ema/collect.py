@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
-from .errors import RateLimitError
+from .errors import GitHubError, RateLimitError
 from .github import GitHubClient, check_repo
 from .store import Store
 
@@ -141,6 +141,10 @@ def collect(
         progress(f"{len(found)} issues saved (labels: {', '.join(labels)}).")
     except RateLimitError as e:
         store.log_fetch("collect", "stopped", str(e))
+        summary.requests = client.requests_made - requests_before
+        raise
+    except GitHubError as e:
+        store.log_fetch("collect", "failed", str(e))
         summary.requests = client.requests_made - requests_before
         raise
     summary.requests = client.requests_made - requests_before

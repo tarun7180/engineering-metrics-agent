@@ -10,6 +10,7 @@ from .config import github_token, load_env
 from .errors import EmaError, RateLimitError
 from .github import GitHubClient, check_repo
 from .metrics import compute_all, format_table
+from .report import write_report
 from .store import Store, cache_path
 
 NOT_YET = "This command is not built yet. See the build order in the architecture document."
@@ -23,6 +24,9 @@ def build_parser() -> argparse.ArgumentParser:
     report = sub.add_parser("report", help="Write a metrics report for a repository")
     report.add_argument("repo", help="owner/name, for example psf/requests")
     report.add_argument("--days", type=int, default=90, help="window length in days (default 90)")
+    report.add_argument("--offline", action="store_true",
+                        help="use only the local cache; make no GitHub requests")
+    report.add_argument("--min-n", type=int, default=10, help="smallest sample shown as a number (default 10)")
 
     fetch = sub.add_parser("fetch", help="Fill the local cache only, no report")
     fetch.add_argument("repo", help="owner/name, for example psf/requests")
@@ -76,6 +80,20 @@ def run_metrics(repo: str, days: int, min_n: int, out=print) -> int:
     return 0
 
 
+def run_report(repo: str, days: int, offline: bool, min_n: int, client: GitHubClient | None,
+               store: Store, out=print, out_dir: str = "reports") -> int:
+    if not offline:
+        assert client is not None
+        code = run_fetch(repo, days, client, store, out)
+        if code != 0:
+            out("No report was written, because the data is incomplete.")
+            return code
+    md_path, json_path = write_report(repo, days, store, min_n=min_n, out_dir=out_dir)
+    out(f"Report written: {md_path}")
+    out(f"Data written:   {json_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -89,6 +107,15 @@ def main(argv: list[str] | None = None) -> int:
             client = GitHubClient(token=github_token())
             with Store(cache_path(args.repo)) as store:
                 return run_fetch(args.repo, args.days, client, store)
+        if args.command == "report":
+            load_env()
+            check_repo(args.repo)
+            if args.offline and not cache_path(args.repo).exists():
+                print(f"No cache for {args.repo} yet. Run without --offline once to fill it.")
+                return 1
+            client = None if args.offline else GitHubClient(token=github_token())
+            with Store(cache_path(args.repo)) as store:
+                return run_report(args.repo, args.days, args.offline, args.min_n, client, store)
         if args.command == "metrics":
             check_repo(args.repo)
             return run_metrics(args.repo, args.days, args.min_n)

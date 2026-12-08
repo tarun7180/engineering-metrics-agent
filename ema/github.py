@@ -100,7 +100,7 @@ class GitHubClient:
             try:
                 status, headers, body = self._fetch(url, self._headers())
             except OSError as e:
-                last_error = f"network error: {e}"
+                last_error = f"network error: could not reach GitHub (check your internet connection, VPN or proxy): {e}"
                 if attempt < self.retries:
                     self._sleep(2 ** attempt)
                     continue

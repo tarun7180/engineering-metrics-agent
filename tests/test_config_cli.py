@@ -34,6 +34,6 @@ def test_cli_version(capsys):
     assert "ema" in capsys.readouterr().out
 
 
-def test_cli_commands_say_not_built_yet(capsys):
-    assert main(["report", "o/r"]) == 2
+def test_cli_eval_says_not_built_yet(capsys):
+    assert main(["eval"]) == 2
     assert "not built yet" in capsys.readouterr().out

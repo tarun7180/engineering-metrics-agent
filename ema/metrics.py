@@ -48,8 +48,22 @@ class Metric:
 
     def shown(self) -> str:
         return "insufficient data" if self.insufficient else format_value(self.value, self.unit)
+        
+    @property
+    def change_label(self) -> str:
+        """Change against the previous window as text. Percent metrics use points, not percent."""
+        pct = self.change_percent
+        if pct is None:
+            return ""
+        if self.unit == "%":
+            return f"{self.value - self.previous:+.0f} pts"  # type: ignore[operator]
+        return f"{pct:+.0f}%"
 
-
+    def previous_shown(self) -> str:
+        if self.previous is None or self.previous_n < self.min_n:
+            return "insufficient data"
+        return format_value(self.previous, self.unit)
+    
 def format_value(value: float | None, unit: str) -> str:
     """The one place that decides how a number is displayed (the verifier uses it too)."""
     if value is None:
@@ -217,6 +231,28 @@ def format_table(metrics: list[Metric]) -> str:
     for m in metrics:
         ch = m.change_percent
         change = "" if ch is None else f"{ch:+.0f}%"
-        rows.append((m.id, m.name, m.shown(), "" if m.insufficient else m.unit, str(m.n), change))
+        rows.append((m.id, m.name, m.shown(), "" if m.insufficient else m.unit, str(m.n), m.change_label))
     widths = [max(len(r[i]) for r in rows) for i in range(6)]
     return "\n".join("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)).rstrip() for r in rows)
+
+def window_facts(store: Store, days: int, now: datetime | None = None) -> dict:
+    """Plain counts about the data behind the metrics. No names, no titles."""
+    start, end, earlier = windows(days, now)
+    everything = store.pulls_merged_between(start, end)
+    people = [p for p in everything if not p["is_bot"]]
+    without_review = sum(
+        1 for p in people
+        if not any(not r["author_is_reviewer"] and r["submitted_at"] for r in store.reviews_for(p["number"]))
+    )
+    return {
+        "window_start": start,
+        "window_end": end,
+        "previous_start": earlier,
+        "merged_total": len(everything),
+        "bots_excluded": len(everything) - len(people),
+        "human_prs": len(people),
+        "human_prs_without_outside_review": without_review,
+        "releases_in_window": len(store.releases_between(start, end)),
+        "deployment_source": "releases" if store.releases_between(earlier, end) else "merges",
+        "bug_incident_issues": len(store.issues_created_between(start, end)),
+    }

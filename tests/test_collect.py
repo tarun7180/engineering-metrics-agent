@@ -4,7 +4,7 @@ import pytest
 
 from ema.cli import run_fetch
 from ema.collect import collect, windows
-from ema.errors import RateLimitError
+from ema.errors import GitHubError, RateLimitError
 from ema.github import GitHubClient
 from ema.store import Store
 from tests.fakes import FakeFetch, ok, status
@@ -128,3 +128,15 @@ def test_run_fetch_explains_rate_limit_and_returns_3():
         code = run_fetch("o/r", 30, client, s, out=lines.append)
     assert code == 3
     assert any("Run the same command again" in l for l in lines)
+
+
+
+def test_other_github_errors_are_logged_and_progress_kept():
+    client, f = setup([listed(1), listed(2)])
+    f.routes[f"{BASE}/pulls/2/commits"] = [status(500)]
+    with Store() as s:
+        with pytest.raises(GitHubError):
+            collect("o/r", 30, client, s, now=NOW)
+        assert s.has_pull_details(1) and not s.has_pull_details(2)
+        row = s.db.execute("SELECT status FROM fetch_log ORDER BY id DESC").fetchone()
+        assert row["status"] == "failed"
