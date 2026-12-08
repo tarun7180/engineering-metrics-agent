@@ -19,3 +19,8 @@ class RateLimitError(GitHubError):
     def __init__(self, message: str, reset_at: str | None = None):
         super().__init__(message)
         self.reset_at = reset_at
+
+
+
+class LLMError(EmaError):
+    """The language model could not be reached or gave an unusable answer."""

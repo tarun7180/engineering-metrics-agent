@@ -7,7 +7,7 @@ from tests.test_metrics import NOW, store  # noqa: F401  (reuse the hand-compute
 
 
 def make(store, tmp_path, min_n=1):
-    return write_report("o/r", 30, store, min_n=min_n, now=NOW, out_dir=tmp_path)
+    return write_report("o/r", 30, store, min_n=min_n, now=NOW, out_dir=tmp_path)[:2]
 
 
 def test_report_has_sections_and_rows(store, tmp_path):
@@ -48,3 +48,23 @@ def test_change_label_uses_points_for_percent():
     assert m.change_label == "+30 pts"
     r = Metric(id="S1", name="x", unit="lines", value=60, n=10, previous=100, previous_n=10, min_n=10, note="")
     assert r.change_label == "-40%"
+
+def test_freshness_unknown_without_fetch_log(store, tmp_path):
+    text = make(store, tmp_path)[0].read_text(encoding="utf-8")
+    assert "Data freshness unknown" in text
+
+
+def test_stale_cache_warns(store, tmp_path):
+    store.db.execute("INSERT INTO fetch_log (endpoint, fetched_at, status, note) "
+                     "VALUES ('issues', '2026-11-27T10:00:00Z', 'ok', '')")
+    store.db.commit()
+    text = make(store, tmp_path)[0].read_text(encoding="utf-8")
+    assert "fetched from GitHub on 2026-11-27 10:00:00 UTC" in text
+    assert "Warning" in text
+
+
+def test_fresh_cache_has_no_warning(store, tmp_path):
+    store.db.execute("INSERT INTO fetch_log (endpoint, fetched_at, status, note) "
+                     "VALUES ('issues', '2026-11-30T00:00:00Z', 'ok', '')")
+    store.db.commit()
+    assert "Warning" not in make(store, tmp_path)[0].read_text(encoding="utf-8")

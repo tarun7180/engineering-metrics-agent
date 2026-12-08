@@ -96,6 +96,16 @@ def _is_failure(pr: dict) -> bool:
     return any(l.lower() in FAILURE_LABELS for l in pr.get("labels", []))
 
 
+def is_bot_login(login: str) -> bool:
+    return login.lower().endswith("[bot]")
+
+
+def outside_reviews(store: Store, pr_number: int) -> list[dict]:
+    """Reviews by someone other than the author, with a submit time, and not by a bot."""
+    return [r for r in store.reviews_for(pr_number)
+            if not r["author_is_reviewer"] and r["submitted_at"] and r["reviewer"]
+            and not is_bot_login(r["reviewer"])]
+
 @dataclass
 class Ctx:
     store: Store
@@ -157,7 +167,8 @@ def m4_time_to_restore(ctx: Ctx, start: str, end: str):
     hours = [_hours(i["created_at"], i["closed_at"]) for i in closed]
     still_open = len(issues) - len(closed)
     note = ("Median hours from opening to closing issues labelled bug or incident. "
-            f"{still_open} still open and not counted. Bug issues are not always incidents.")
+            f"{'None' if not still_open else still_open} still open and not counted. "
+            "Bug issues are not always incidents.")
     return _median(hours), len(hours), note
 
 
@@ -170,8 +181,7 @@ def s2_time_to_first_review(ctx: Ctx, start: str, end: str):
     hours, without = [], 0
     pulls = ctx.pulls(start, end)
     for p in pulls:
-        times = [r["submitted_at"] for r in ctx.store.reviews_for(p["number"])
-                 if not r["author_is_reviewer"] and r["submitted_at"]]
+        times = [r["submitted_at"] for r in outside_reviews(ctx.store, p["number"])]
         if times:
             hours.append(_hours(p["created_at"], min(times)))
         else:
@@ -190,9 +200,8 @@ def s3_throughput(ctx: Ctx, start: str, end: str):
 def s4_review_concentration(ctx: Ctx, start: str, end: str):
     counts: Counter[str] = Counter()
     for p in ctx.pulls(start, end):
-        for r in ctx.store.reviews_for(p["number"]):
-            if not r["author_is_reviewer"] and r["submitted_at"] and r["reviewer"]:
-                counts[r["reviewer"]] += 1
+        for r in outside_reviews(ctx.store, p["number"]):
+            counts[r["reviewer"]] += 1
     total = sum(counts.values())
     top2 = sum(c for _, c in counts.most_common(2))
     note = (f"Share of reviews done by the two most active reviewers, out of {len(counts)} reviewers. "
@@ -242,7 +251,7 @@ def window_facts(store: Store, days: int, now: datetime | None = None) -> dict:
     people = [p for p in everything if not p["is_bot"]]
     without_review = sum(
         1 for p in people
-        if not any(not r["author_is_reviewer"] and r["submitted_at"] for r in store.reviews_for(p["number"]))
+                if not outside_reviews(store, p["number"])
     )
     return {
         "window_start": start,
@@ -255,4 +264,5 @@ def window_facts(store: Store, days: int, now: datetime | None = None) -> dict:
         "releases_in_window": len(store.releases_between(start, end)),
         "deployment_source": "releases" if store.releases_between(earlier, end) else "merges",
         "bug_incident_issues": len(store.issues_created_between(start, end)),
+        "data_fetched_at": store.last_fetch(),
     }

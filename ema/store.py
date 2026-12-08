@@ -129,7 +129,28 @@ class Store:
         )
         self.db.commit()
 
+    def last_fetch(self) -> str | None:
+        """When the last complete fetch finished (the issues step is the last one), or None."""
+        row = self.db.execute(
+            "SELECT MAX(fetched_at) FROM fetch_log WHERE endpoint = 'issues' AND status = 'ok'"
+        ).fetchone()
+        return row[0] if row and row[0] else None
+    
     # ---- reads -----------------------------------------------------------
+
+    def all_logins(self) -> set[str]:
+        """Every author and reviewer account name in the cache (used only to block names in text)."""
+        rows = self.db.execute(
+            "SELECT author AS n FROM pull_requests UNION SELECT reviewer FROM reviews"
+        ).fetchall()
+        names = set()
+        for (n,) in rows:
+            if n and len(n) >= 3:
+                names.add(n.lower())
+                if n.lower().endswith("[bot]"):
+                    names.add(n.lower()[:-5])
+        return {n for n in names if len(n) >= 3}
+
     def has_pull_details(self, number: int) -> bool:
         row = self.db.execute(
             "SELECT details_fetched FROM pull_requests WHERE number = ?", (number,)

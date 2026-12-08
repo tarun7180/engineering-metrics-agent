@@ -9,6 +9,7 @@ from .collect import CollectSummary, collect
 from .config import github_token, load_env
 from .errors import EmaError, RateLimitError
 from .github import GitHubClient, check_repo
+from .llm import llm_from_env
 from .metrics import compute_all, format_table
 from .report import write_report
 from .store import Store, cache_path
@@ -26,6 +27,8 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--days", type=int, default=90, help="window length in days (default 90)")
     report.add_argument("--offline", action="store_true",
                         help="use only the local cache; make no GitHub requests")
+    report.add_argument("--no-narrative", action="store_true",
+                        help="skip the model-written narrative (numbers only)")
     report.add_argument("--min-n", type=int, default=10, help="smallest sample shown as a number (default 10)")
 
     fetch = sub.add_parser("fetch", help="Fill the local cache only, no report")
@@ -81,14 +84,16 @@ def run_metrics(repo: str, days: int, min_n: int, out=print) -> int:
 
 
 def run_report(repo: str, days: int, offline: bool, min_n: int, client: GitHubClient | None,
-               store: Store, out=print, out_dir: str = "reports") -> int:
+               store: Store, out=print, out_dir: str = "reports", llm=None, narrative: bool = True) -> int:
     if not offline:
         assert client is not None
         code = run_fetch(repo, days, client, store, out)
         if code != 0:
             out("No report was written, because the data is incomplete.")
             return code
-    md_path, json_path = write_report(repo, days, store, min_n=min_n, out_dir=out_dir)
+    md_path, json_path, outcome = write_report(repo, days, store, min_n=min_n, out_dir=out_dir,
+                                               llm=llm, narrative=narrative)
+    out(outcome.short)
     out(f"Report written: {md_path}")
     out(f"Data written:   {json_path}")
     return 0
@@ -115,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             client = None if args.offline else GitHubClient(token=github_token())
             with Store(cache_path(args.repo)) as store:
-                return run_report(args.repo, args.days, args.offline, args.min_n, client, store)
+                return run_report(args.repo, args.days, args.offline, args.min_n, client, store,
+                                  llm=llm_from_env(), narrative=not args.no_narrative)
         if args.command == "metrics":
             check_repo(args.repo)
             return run_metrics(args.repo, args.days, args.min_n)
