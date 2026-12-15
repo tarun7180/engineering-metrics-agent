@@ -85,8 +85,9 @@ def test_report_shows_withheld_reason(store, tmp_path):
     md, js, outcome = make(store, tmp_path, FakeLLM(bad, bad))
     text = md.read_text(encoding="utf-8")
     assert outcome.status == "withheld" and "Withheld" in text and "V1" in text and bad not in text
-    assert json.loads(js.read_text(encoding="utf-8"))["narrative"]["problems"]
-
+    saved = json.loads(js.read_text(encoding="utf-8"))["narrative"]
+    assert saved["problems"] and saved["rejected_draft"] == bad
+    assert bad not in text
 
 def test_report_without_llm_or_when_disabled(store, tmp_path):
     _, _, none = make(store, tmp_path, None)
@@ -109,8 +110,7 @@ def client(status, body):
         calls.append((url, headers, json.loads(data)))
         return status, body
 
-    return LLMClient(api_key="k", model="m", base_url="https://x/v1/", post=post), calls
-
+    return LLMClient(api_key="k", model="m", base_url="https://x/v1/", post=post, sleep=lambda s: None), calls
 
 def test_llm_success_and_request_shape():
     c, calls = client(200, json.dumps({"choices": [{"message": {"content": " hello "}}]}))
@@ -142,4 +142,41 @@ def test_llm_from_env(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "")
     monkeypatch.setenv("LLM_TIMEOUT", "oops")
     c = llm_from_env()
-    assert c.api_key == "abc" and c.model and c.timeout == 90
+    assert c.api_key == "abc" and c.model and c.timeout == 120
+
+
+# ---- retries ----------------------------------------------------------------
+OK_BODY = json.dumps({"choices": [{"message": {"content": "fine"}}]})
+
+
+def flaky(results):
+    """A post() that returns or raises the given items in order, and a list of recorded sleeps."""
+    items, sleeps = list(results), []
+
+    def post(url, headers, data, timeout):
+        r = items.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    return LLMClient(api_key="k", post=post, sleep=sleeps.append), sleeps
+
+
+def test_llm_retries_timeouts_then_succeeds():
+    c, sleeps = flaky([LLMError("timed out"), (503, ""), (200, OK_BODY)])
+    assert c.complete("s", "u") == "fine"
+    assert sleeps == [2, 6]
+
+
+def test_llm_gives_up_after_three_tries():
+    c, sleeps = flaky([LLMError("timed out")] * 3)
+    with pytest.raises(LLMError, match="gave up after 3 tries"):
+        c.complete("s", "u")
+    assert sleeps == [2, 6]
+
+
+def test_llm_does_not_retry_a_rejected_key():
+    c, sleeps = flaky([(401, "")])
+    with pytest.raises(LLMError, match="API key"):
+        c.complete("s", "u")
+    assert sleeps == []

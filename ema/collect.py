@@ -33,10 +33,15 @@ class CollectSummary:
 
 
 def windows(days: int, now: datetime | None = None) -> tuple[str, str, str]:
-    """Return (window_start, window_end, fetched_from) as ISO UTC strings."""
+    """Return (window_start, window_end, fetched_from) as ISO UTC strings.
+
+    The window ends at the start of the current UTC day, so every run on the same day uses
+    the same whole days and gives the same numbers. Today's partial day is left out.
+    """
     if days < 1 or days > 365:
         raise ValueError("days must be between 1 and 365")
-    end = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    end = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
     start = end - timedelta(days=days)
     earlier = end - timedelta(days=2 * days)
     return start.strftime(ISO), end.strftime(ISO), earlier.strftime(ISO)

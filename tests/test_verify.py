@@ -11,7 +11,10 @@ GOOD = """- 4 merged pull requests by people were included and 1 by a bot was le
 - Lead time for changes is 36.0 hours, based on only 4 samples [M2]
 - Pull request size is 40 lines, based on only 4 samples [S1]
 - Deployment frequency has insufficient data in this window [M1]
-- Time to first review is 6.0 hours across 3 samples [S2]"""
+- Time to first review is 6.0 hours across 3 samples [S2]
+- Throughput is 0.9 per week from 4 samples [S3]
+- Review concentration is 75 % from 4 samples [S4]
+- Change failure rate and time to restore have insufficient data [M3, M4]"""
 
 
 @pytest.fixture
@@ -79,3 +82,29 @@ def test_v5_thin_must_state_sample_size(summary):
 def test_v6_format(summary):
     assert any(p.startswith("V6") for p in problems("Here you go:\n" + GOOD, summary))
     assert any(p.startswith("V6") for p in problems("- Lead time is 36.0 hours with 4 samples [M2]", summary))
+
+
+def test_v7_every_metric_must_be_covered(summary):
+    bad = "\n".join(l for l in GOOD.splitlines() if "[S3]" not in l)
+    assert any(p.startswith("V7") and "S3" in p and "S4" not in p for p in problems(bad, summary))
+
+
+def test_v8_copied_labels_ids_and_long_bullets(summary):
+    copied = GOOD.replace("is 40 lines, based on only 4 samples", "is 40 lines (samples n=4; THIN SAMPLE)")
+    assert any(p.startswith("V8") and "copy labels" in p for p in problems(copied, summary))
+    with_id = GOOD.replace("Pull request size is", "S1 Pull request size is")
+    assert any(p.startswith("V8") and "ids may appear only" in p for p in problems(with_id, summary))
+    long_ = GOOD.replace("Lead time for changes is 36.0 hours", "Lead time for changes is 36.0 hours " + "and so on " * 30)
+    assert any(p.startswith("V8") and "longer than" in p for p in problems(long_, summary))
+
+
+def test_v6_too_many_bullets(summary):
+    many = GOOD + "\n" + "\n".join(f"- Releases published: 12 [data]" for _ in range(10))
+    assert any(p.startswith("V6") and "4 to 14" in p for p in problems(many, summary))
+
+
+def test_v8_one_citation_at_the_end(summary):
+    double = GOOD.replace("Lead time for changes is", "Lead time for changes [M2] is")
+    assert any(p.startswith("V8") and "exactly one citation" in p for p in problems(double, summary))
+    mid = GOOD.replace("Pull request size is 40 lines, based on only 4 samples [S1]", "[S1] Pull request size is 40 lines, based on only 4 samples")
+    assert any(p.startswith("V8") and "exactly one citation" in p for p in problems(mid, summary))

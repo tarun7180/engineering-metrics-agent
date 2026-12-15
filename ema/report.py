@@ -29,7 +29,7 @@ class NarrativeOutcome:
     attempts: int = 0
     problems: list[str] = field(default_factory=list)
     short: str = ""      # one line for the terminal
-
+    rejected_draft: str = ""   # kept in the JSON file only, to see what the model wrote
 
 def make_narrative(metrics: list[Metric], facts: dict, days: int, store: Store, llm,
                    enabled: bool = True) -> NarrativeOutcome:
@@ -50,6 +50,7 @@ def make_narrative(metrics: list[Metric], facts: dict, days: int, store: Store, 
         section = ("Withheld: the model's draft failed these automatic checks on both attempts, "
                    "so it is not shown.\n\n" + lines + "\n\n" + NARRATIVE_PLACEHOLDER)
         return NarrativeOutcome("withheld", section, attempts=res.attempts, problems=res.problems,
+                                rejected_draft=res.last_draft, 
                                 short=f"Narrative: withheld, failed {len(res.problems)} checks "
                                       f"after {res.attempts} attempts")
     model = getattr(llm, "model", "a language model")
@@ -153,6 +154,7 @@ def metrics_payload(repo: str, days: int, metrics: list[Metric], facts: dict, ge
         "narrative": None if outcome is None else {
             "status": outcome.status, "attempts": outcome.attempts,
             "problems": outcome.problems, "text": outcome.text,
+            "rejected_draft": outcome.rejected_draft or None,
         },
         "metrics": [
             {
