@@ -5,6 +5,7 @@ never touch the network.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -99,7 +100,7 @@ class GitHubClient:
             self.requests_made += 1
             try:
                 status, headers, body = self._fetch(url, self._headers())
-            except OSError as e:
+            except (OSError, http.client.HTTPException) as e:   # includes a download cut off half way
                 last_error = f"network error: could not reach GitHub (check your internet connection, VPN or proxy): {e}"
                 if attempt < self.retries:
                     self._sleep(2 ** attempt)

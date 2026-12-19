@@ -1,0 +1,6 @@
+repo,status,people_prs,bot_prs,no_outside_review_pct,releases,M1,M2,M3,M4,S1,S2,S3,S4,insufficient,data_fetched_at
+fastapi/fastapi,ok,16,66,81,9,n/a (n=9),0.3 h,n/a (n=6),n/a (n=0),328,n/a (n=3),3.7/wk,80%,4,2026-12-17T08:06:32Z
+pallets/flask,ok,0,0,,0,n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),8,2026-12-17T08:06:40Z
+psf/requests,ok,0,1,,0,n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),n/a (n=0),8,2026-12-17T08:07:00Z
+prometheus/prometheus,ok,135,21,0,5,n/a (n=5),100.5 h,n/a (n=4),n/a (n=0),99,9.9 h,31.5/wk,33%,3,2026-12-17T08:24:40Z
+cli/cli,ok,44,28,0,5,n/a (n=5),20.1 h,n/a (n=3),n/a (n=3),218,1.8 h,10.3/wk,79%,3,2026-12-17T08:35:55Z

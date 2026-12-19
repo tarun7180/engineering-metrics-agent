@@ -151,6 +151,10 @@ class Store:
                     names.add(n.lower()[:-5])
         return {n for n in names if len(n) >= 3}
 
+    def get_pull(self, number: int) -> dict | None:
+        row = self.db.execute("SELECT * FROM pull_requests WHERE number = ?", (number,)).fetchone()
+        return self._pull(row) if row else None
+    
     def has_pull_details(self, number: int) -> bool:
         row = self.db.execute(
             "SELECT details_fetched FROM pull_requests WHERE number = ?", (number,)

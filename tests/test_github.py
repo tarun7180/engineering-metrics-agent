@@ -91,6 +91,13 @@ def test_network_error_retried_then_raised():
     assert len(f.calls) == 3  # first try plus two retries
 
 
+def test_download_cut_off_half_way_is_retried():
+    import http.client
+    cut = http.client.IncompleteRead(b"abc", 100)
+    c, f = client({f"{BASE}/repos/o/r/pulls/1": [cut, ok({"number": 1})]})
+    assert c.pull("o/r", 1) == {"number": 1}
+    assert len(f.calls) == 2
+
 def test_bad_repo_name_rejected_before_any_call():
     c, f = client({})
     with pytest.raises(GitHubError):

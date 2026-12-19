@@ -1,0 +1,132 @@
+{
+  "repo": "pallets/flask",
+  "days": 30,
+  "generated_at": "2026-12-17T08:06:16Z",
+  "tool_version": "0.1.0",
+  "facts": {
+    "window_start": "2026-11-17T00:00:00Z",
+    "window_end": "2026-12-17T00:00:00Z",
+    "previous_start": "2026-10-18T00:00:00Z",
+    "merged_total": 0,
+    "bots_excluded": 0,
+    "human_prs": 0,
+    "human_prs_without_outside_review": 0,
+    "releases_in_window": 0,
+    "deployment_source": "merges",
+    "bug_incident_issues": 0,
+    "data_fetched_at": "2026-12-17T08:06:40Z"
+  },
+  "narrative": {
+    "status": "off",
+    "attempts": 0,
+    "problems": [],
+    "text": null,
+    "rejected_draft": null
+  },
+  "metrics": [
+    {
+      "id": "M1",
+      "name": "Deployment frequency",
+      "unit": "per week",
+      "value": 0.0,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": 0.23333333333333334,
+      "previous_n": 1,
+      "change": null,
+      "insufficient": true,
+      "note": "No releases found, so this counts merged pull requests per week. A merge is not always a deployment."
+    },
+    {
+      "id": "M2",
+      "name": "Lead time for changes",
+      "unit": "hours",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": 0.03277777777777778,
+      "previous_n": 1,
+      "change": null,
+      "insufficient": true,
+      "note": "Median hours from the first commit in a pull request to its merge. The true measure ends in production, which GitHub does not show."
+    },
+    {
+      "id": "M3",
+      "name": "Change failure rate",
+      "unit": "%",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": 0.0,
+      "previous_n": 1,
+      "change": null,
+      "insufficient": true,
+      "note": "No releases found, so this is the share of merged pull requests that are themselves hotfixes or reverts (title or label). This is a heuristic."
+    },
+    {
+      "id": "M4",
+      "name": "Time to restore",
+      "unit": "hours",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": null,
+      "previous_n": 0,
+      "change": null,
+      "insufficient": true,
+      "note": "Median hours from opening to closing issues labelled bug or incident. None still open and not counted. Bug issues are not always incidents."
+    },
+    {
+      "id": "S1",
+      "name": "Pull request size",
+      "unit": "lines",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": 78,
+      "previous_n": 1,
+      "change": null,
+      "insufficient": true,
+      "note": "Median lines changed (additions plus deletions). Generated files inflate it."
+    },
+    {
+      "id": "S2",
+      "name": "Time to first review",
+      "unit": "hours",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": null,
+      "previous_n": 0,
+      "change": null,
+      "insufficient": true,
+      "note": "Median hours from opening to the first review by a person other than the author (bots ignored). 0 of 0 merged pull requests had no such review and are not counted. Reviews held outside GitHub are invisible."
+    },
+    {
+      "id": "S3",
+      "name": "Pull request throughput",
+      "unit": "per week",
+      "value": 0.0,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": 0.23333333333333334,
+      "previous_n": 1,
+      "change": null,
+      "insufficient": true,
+      "note": "Merged pull requests per week. Says nothing about the value delivered."
+    },
+    {
+      "id": "S4",
+      "name": "Review concentration",
+      "unit": "%",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": null,
+      "previous_n": 0,
+      "change": null,
+      "insufficient": true,
+      "note": "Share of reviews done by the two most active reviewers, out of 0 reviewers. Names are not shown. It shows a risk pattern, not individual performance."
+    }
+  ]
+}

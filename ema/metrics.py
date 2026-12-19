@@ -106,6 +106,19 @@ def outside_reviews(store: Store, pr_number: int) -> list[dict]:
             if not r["author_is_reviewer"] and r["submitted_at"] and r["reviewer"]
             and not is_bot_login(r["reviewer"])]
 
+def lead_hours(pr: dict) -> float:
+    """Hours from the first commit to the merge; falls back to the opening time."""
+    first = pr["first_commit_at"]
+    if not first or first > pr["merged_at"]:
+        first = pr["created_at"]
+    return _hours(first, pr["merged_at"])
+
+
+def first_review_hours(store: Store, pr: dict) -> float | None:
+    """Hours from opening to the first review by a person other than the author, or None."""
+    times = [r["submitted_at"] for r in outside_reviews(store, pr["number"])]
+    return _hours(pr["created_at"], min(times)) if times else None
+
 @dataclass
 class Ctx:
     store: Store
@@ -128,12 +141,7 @@ def m1_deployment_frequency(ctx: Ctx, start: str, end: str):
 
 
 def m2_lead_time(ctx: Ctx, start: str, end: str):
-    hours = []
-    for p in ctx.pulls(start, end):
-        first = p["first_commit_at"]
-        if not first or first > p["merged_at"]:
-            first = p["created_at"]
-        hours.append(_hours(first, p["merged_at"]))
+    hours = [lead_hours(p) for p in ctx.pulls(start, end)]
     note = ("Median hours from the first commit in a pull request to its merge. "
             "The true measure ends in production, which GitHub does not show.")
     return _median(hours), len(hours), note
@@ -181,12 +189,12 @@ def s2_time_to_first_review(ctx: Ctx, start: str, end: str):
     hours, without = [], 0
     pulls = ctx.pulls(start, end)
     for p in pulls:
-        times = [r["submitted_at"] for r in outside_reviews(ctx.store, p["number"])]
-        if times:
-            hours.append(_hours(p["created_at"], min(times)))
+        h = first_review_hours(ctx.store, p)
+        if h is not None:
+            hours.append(h)
         else:
             without += 1
-    note = (f"Median hours from opening to the first review by someone other than the author. "
+    note = (f"Median hours from opening to the first review by a person other than the author (bots ignored). "
             f"{without} of {len(pulls)} merged pull requests had no such review and are not counted. "
             "Reviews held outside GitHub are invisible.")
     return _median(hours), len(hours), note

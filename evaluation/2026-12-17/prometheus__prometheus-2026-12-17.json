@@ -1,0 +1,132 @@
+{
+  "repo": "prometheus/prometheus",
+  "days": 30,
+  "generated_at": "2026-12-17T08:06:16Z",
+  "tool_version": "0.1.0",
+  "facts": {
+    "window_start": "2026-11-17T00:00:00Z",
+    "window_end": "2026-12-17T00:00:00Z",
+    "previous_start": "2026-10-18T00:00:00Z",
+    "merged_total": 156,
+    "bots_excluded": 21,
+    "human_prs": 135,
+    "human_prs_without_outside_review": 0,
+    "releases_in_window": 5,
+    "deployment_source": "releases",
+    "bug_incident_issues": 0,
+    "data_fetched_at": "2026-12-17T08:24:40Z"
+  },
+  "narrative": {
+    "status": "off",
+    "attempts": 0,
+    "problems": [],
+    "text": null,
+    "rejected_draft": null
+  },
+  "metrics": [
+    {
+      "id": "M1",
+      "name": "Deployment frequency",
+      "unit": "per week",
+      "value": 1.1666666666666667,
+      "shown": "insufficient data",
+      "n": 5,
+      "previous": 1.1666666666666667,
+      "previous_n": 5,
+      "change": null,
+      "insufficient": true,
+      "note": "Counts published releases per week. A release is a proxy for a deployment."
+    },
+    {
+      "id": "M2",
+      "name": "Lead time for changes",
+      "unit": "hours",
+      "value": 100.54472222222222,
+      "shown": "100.5",
+      "n": 135,
+      "previous": 79.06166666666667,
+      "previous_n": 161,
+      "change": "+27%",
+      "insufficient": false,
+      "note": "Median hours from the first commit in a pull request to its merge. The true measure ends in production, which GitHub does not show."
+    },
+    {
+      "id": "M3",
+      "name": "Change failure rate",
+      "unit": "%",
+      "value": 0.0,
+      "shown": "insufficient data",
+      "n": 4,
+      "previous": 40.0,
+      "previous_n": 5,
+      "change": null,
+      "insufficient": true,
+      "note": "Share of releases followed within 7 days by a hotfix or revert pull request (title or label). Releases less than 7 days old are left out. This is a heuristic and can miss or over-count failures."
+    },
+    {
+      "id": "M4",
+      "name": "Time to restore",
+      "unit": "hours",
+      "value": null,
+      "shown": "insufficient data",
+      "n": 0,
+      "previous": null,
+      "previous_n": 0,
+      "change": null,
+      "insufficient": true,
+      "note": "Median hours from opening to closing issues labelled bug or incident. None still open and not counted. Bug issues are not always incidents."
+    },
+    {
+      "id": "S1",
+      "name": "Pull request size",
+      "unit": "lines",
+      "value": 99,
+      "shown": "99",
+      "n": 135,
+      "previous": 70,
+      "previous_n": 161,
+      "change": "+41%",
+      "insufficient": false,
+      "note": "Median lines changed (additions plus deletions). Generated files inflate it."
+    },
+    {
+      "id": "S2",
+      "name": "Time to first review",
+      "unit": "hours",
+      "value": 9.871666666666666,
+      "shown": "9.9",
+      "n": 135,
+      "previous": 24.82138888888889,
+      "previous_n": 160,
+      "change": "-60%",
+      "insufficient": false,
+      "note": "Median hours from opening to the first review by a person other than the author (bots ignored). 0 of 135 merged pull requests had no such review and are not counted. Reviews held outside GitHub are invisible."
+    },
+    {
+      "id": "S3",
+      "name": "Pull request throughput",
+      "unit": "per week",
+      "value": 31.5,
+      "shown": "31.5",
+      "n": 135,
+      "previous": 37.56666666666667,
+      "previous_n": 161,
+      "change": "-16%",
+      "insufficient": false,
+      "note": "Merged pull requests per week. Says nothing about the value delivered."
+    },
+    {
+      "id": "S4",
+      "name": "Review concentration",
+      "unit": "%",
+      "value": 33.23442136498516,
+      "shown": "33",
+      "n": 337,
+      "previous": 34.60410557184751,
+      "previous_n": 341,
+      "change": "-1 pts",
+      "insufficient": false,
+      "note": "Share of reviews done by the two most active reviewers, out of 35 reviewers. Names are not shown. It shows a risk pattern, not individual performance."
+    }
+  ]
+}

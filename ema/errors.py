@@ -24,3 +24,9 @@ class RateLimitError(GitHubError):
 
 class LLMError(EmaError):
     """The language model could not be reached or gave an unusable answer."""
+
+
+
+
+class TooBigError(EmaError):
+    """A repository needs more requests than the limit allows for one run."""

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
-from .errors import GitHubError, RateLimitError
+from .errors import GitHubError, RateLimitError, TooBigError
 from .github import GitHubClient, check_repo
 from .store import Store
 
@@ -71,6 +71,7 @@ def collect(
     labels: tuple[str, ...] = DEFAULT_LABELS,
     now: datetime | None = None,
     progress: Callable[[str], None] = lambda msg: None,
+    max_new_prs: int | None = None,
 ) -> CollectSummary:
     check_repo(repo)
     start, end, earlier = windows(days, now)
@@ -82,6 +83,10 @@ def collect(
         summary.prs_total = len(pulls)
         todo = [p for p in pulls if not store.has_pull_details(p["number"])]
         summary.prs_cached = len(pulls) - len(todo)
+        if max_new_prs is not None and len(todo) > max_new_prs:
+            raise TooBigError(
+                f"{repo}: {len(todo)} pull requests still to fetch (about {3 * len(todo)} requests), "
+                f"above the limit of {max_new_prs}. Use a smaller --days value.")
         progress(f"{len(pulls)} merged pull requests found; {summary.prs_cached} already cached; "
                  f"{len(todo)} to fetch (about {3 * len(todo)} requests).")
 
